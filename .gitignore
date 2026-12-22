@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Testing & Logs
+coverage/
+*.log
+npm-debug.log*
+.embedded-pg/
+embedded-pg-data/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Vercel
+.vercel/
+
+# Assignment brief (keep locally, do not commit)
+*.docx
+
+# TypeScript
+*.tsbuildinfo
