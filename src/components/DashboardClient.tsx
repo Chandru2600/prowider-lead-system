@@ -7,11 +7,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Mail,
   RefreshCw,
   Search,
-  Wifi,
-  WifiOff,
 } from "lucide-react";
 
 interface ServiceItem {
@@ -84,17 +81,17 @@ function formatDate(iso: string) {
   });
 }
 
-function NotificationBadge({
+function NotificationStatusPill({
   notification,
 }: {
   notification: ProviderLead["notification"];
 }) {
-  if (!notification) return null;
+  if (!notification) return <span className="text-[#8c959f]">—</span>;
   if (notification.status === "SENT") {
     return (
-      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <CheckCircle2 className="h-3 w-3" />
-        Email Sent
+      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium bg-[#dafbe1] text-[#1a7f37] border border-[#aceebb] whitespace-nowrap">
+        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+        Sent
       </span>
     );
   }
@@ -102,16 +99,16 @@ function NotificationBadge({
     return (
       <span
         title={notification.lastError ?? "Notification failed"}
-        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200"
+        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium bg-[#ffebe9] text-[#cf222e] border border-[#ffcecb] whitespace-nowrap"
       >
-        <AlertCircle className="h-3 w-3" />
+        <AlertCircle className="h-3 w-3" aria-hidden="true" />
         Failed ({notification.attempts}x)
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-      <Clock className="h-3 w-3" />
+    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium bg-[#fff8c5] text-[#9a6700] border border-[#f2cc60] whitespace-nowrap">
+      <Clock className="h-3 w-3" aria-hidden="true" />
       Pending
     </span>
   );
@@ -132,7 +129,6 @@ export function DashboardClient() {
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fetchIdRef = useRef(0);
 
-  // Debounce search text.
   useEffect(() => {
     const t = setTimeout(() => {
       setSearch(searchInput.trim());
@@ -164,7 +160,7 @@ export function DashboardClient() {
       }
     } catch {
       if (currentId === fetchIdRef.current) {
-        setError("Failed to fetch live dashboard data.");
+        setError("Could not load dashboard data. Verify PostgreSQL connection in .env.");
       }
     } finally {
       if (currentId === fetchIdRef.current) {
@@ -177,7 +173,6 @@ export function DashboardClient() {
     fetchDashboard();
   }, [fetchDashboard]);
 
-  // Keep a ref to latest fetchDashboard so SSE listener never churns connections.
   const fetchRef = useRef(fetchDashboard);
   useEffect(() => {
     fetchRef.current = fetchDashboard;
@@ -241,7 +236,6 @@ export function DashboardClient() {
 
         es.onerror = () => {
           if (disposed) return;
-          // Activate polling fallback while EventSource retries connecting.
           startPolling();
         };
       } catch {
@@ -272,320 +266,355 @@ export function DashboardClient() {
     : 1;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-            Provider Dashboard
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#d8dee4] pb-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1f2328]">
+            Provider dashboard
           </h1>
-          <p className="text-sm text-slate-600">
-            All 8 providers updated live via Server-Sent Events without refreshing the browser.
+          <p className="mt-0.5 text-sm text-[#656d76]">
+            Live quota tracking and received enquiries across all 8 providers. Updates
+            automatically without browser refresh.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border ${
               connectionMode === "sse"
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                ? "bg-[#dafbe1] text-[#1a7f37] border-[#aceebb]"
                 : connectionMode === "polling"
-                ? "bg-amber-50 text-amber-700 border-amber-200"
-                : "bg-slate-100 text-slate-600 border-slate-200"
+                ? "bg-[#fff8c5] text-[#9a6700] border-[#f2cc60]"
+                : "bg-[#f6f8fa] text-[#656d76] border-[#d0d7de]"
             }`}
           >
-            {connectionMode === "sse" ? (
-              <Wifi className="h-3.5 w-3.5" />
-            ) : (
-              <WifiOff className="h-3.5 w-3.5" />
-            )}
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                connectionMode === "sse"
+                  ? "bg-[#1f883d] animate-pulse motion-reduce:animate-none"
+                  : connectionMode === "polling"
+                  ? "bg-[#9a6700]"
+                  : "bg-[#8c959f]"
+              }`}
+              aria-hidden="true"
+            />
             {connectionMode === "sse"
-              ? "Live (SSE)"
+              ? "Live · SSE"
               : connectionMode === "polling"
-              ? "Polling Fallback (5s)"
-              : "Connecting..."}
+              ? "Polling · 5s"
+              : "Connecting"}
           </span>
 
           {data?.updatedAt && (
-            <span className="text-xs text-slate-500 tabular-nums">
-              Updated {new Date(data.updatedAt).toLocaleTimeString()}
-              {lastEventReason ? ` · ${lastEventReason}` : ""}
+            <span className="text-xs font-mono text-[#656d76] tabular-nums">
+              {new Date(data.updatedAt).toLocaleTimeString()}
+              {lastEventReason ? ` (${lastEventReason})` : ""}
             </span>
           )}
 
           <button
             type="button"
             onClick={() => fetchDashboard()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="btn-secondary text-xs py-1 px-2.5"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Refresh
           </button>
         </div>
       </div>
 
+      {/* Compact inline summary strip */}
       {data && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <div className="text-xs text-slate-500">Total Leads</div>
-            <div className="text-xl font-bold tabular-nums text-slate-900">
-              {data.summary.totalLeads}
+        <div className="gh-box overflow-hidden">
+          <div className="grid grid-cols-2 sm:grid-cols-5 divide-x divide-y sm:divide-y-0 divide-[#d8dee4]">
+            <div className="px-4 py-2.5">
+              <div className="text-[11px] text-[#656d76]">Total leads</div>
+              <div className="text-lg font-semibold font-mono tabular-nums text-[#1f2328]">
+                {data.summary.totalLeads}
+              </div>
             </div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <div className="text-xs text-slate-500">Allocated</div>
-            <div className="text-xl font-bold tabular-nums text-emerald-700">
-              {data.summary.allocatedLeads}
+            <div className="px-4 py-2.5">
+              <div className="text-[11px] text-[#656d76]">Allocated</div>
+              <div className="text-lg font-semibold font-mono tabular-nums text-[#1a7f37]">
+                {data.summary.allocatedLeads}
+              </div>
             </div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <div className="text-xs text-slate-500">Pending Allocation</div>
-            <div className="text-xl font-bold tabular-nums text-amber-700">
-              {data.summary.pendingLeads}
+            <div className="px-4 py-2.5">
+              <div className="text-[11px] text-[#656d76]">Pending allocation</div>
+              <div
+                className={`text-lg font-semibold font-mono tabular-nums ${
+                  data.summary.pendingLeads > 0 ? "text-[#9a6700]" : "text-[#1f2328]"
+                }`}
+              >
+                {data.summary.pendingLeads}
+              </div>
             </div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <div className="text-xs text-slate-500">Active Providers</div>
-            <div className="text-xl font-bold tabular-nums text-indigo-700">
-              {data.summary.activeProviders}/{data.summary.totalProviders}
+            <div className="px-4 py-2.5">
+              <div className="text-[11px] text-[#656d76]">Active providers</div>
+              <div className="text-lg font-semibold font-mono tabular-nums text-[#0969da]">
+                {data.summary.activeProviders}/{data.summary.totalProviders}
+              </div>
             </div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <div className="text-xs text-slate-500">Failed Notifications</div>
-            <div
-              className={`text-xl font-bold tabular-nums ${
-                data.summary.failedNotifications > 0 ? "text-rose-700" : "text-slate-900"
-              }`}
-            >
-              {data.summary.failedNotifications}
+            <div className="px-4 py-2.5 col-span-2 sm:col-span-1">
+              <div className="text-[11px] text-[#656d76]">Failed notifications</div>
+              <div
+                className={`text-lg font-semibold font-mono tabular-nums ${
+                  data.summary.failedNotifications > 0 ? "text-[#cf222e]" : "text-[#1f2328]"
+                }`}
+              >
+                {data.summary.failedNotifications}
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col md:flex-row gap-3 md:items-center justify-between shadow-sm">
+      {/* Filter Toolbar (GitHub Issues filter bar style) */}
+      <div className="flex flex-col md:flex-row gap-2.5 md:items-center justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search
+            className="h-4 w-4 text-[#656d76] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search by customer name, mobile, city, or requirement..."
-            className="w-full rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="Filter leads by customer, mobile, city, or requirement..."
+            className="gh-input pl-9"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <select
+            aria-label="Filter by service"
             value={serviceFilter}
             onChange={(e) => {
               setServiceFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+            className="gh-input w-auto py-1.5 text-xs font-medium"
           >
-            <option value="ALL">All Services</option>
+            <option value="ALL">Service: All</option>
             {(data?.services ?? []).map((s) => (
               <option key={s.id} value={s.code}>
-                {s.name}
+                Service: {s.name}
               </option>
             ))}
           </select>
 
           <select
+            aria-label="Leads per provider page"
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+            className="gh-input w-auto py-1.5 text-xs font-medium"
           >
-            <option value={5}>5 per provider</option>
-            <option value={10}>10 per provider</option>
-            <option value={20}>20 per provider</option>
+            <option value={5}>Show: 5</option>
+            <option value={10}>Show: 10</option>
+            <option value={20}>Show: 20</option>
           </select>
 
-          <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-xs">
+          <div className="inline-flex items-center rounded-md border border-[#d0d7de] bg-[#f6f8fa] overflow-hidden text-xs">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="p-1 rounded hover:bg-white disabled:opacity-40"
+              className="px-2 py-1.5 hover:bg-[#eff1f3] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed border-r border-[#d0d7de]"
               aria-label="Previous page"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-            <span className="px-1.5 font-medium tabular-nums text-slate-700">
-              Page {page} / {maxTotalPages}
+            <span className="px-2.5 py-1.5 font-mono tabular-nums text-[#24292f] bg-white">
+              {page}/{maxTotalPages}
             </span>
             <button
               type="button"
               disabled={page >= maxTotalPages}
               onClick={() => setPage((p) => Math.min(maxTotalPages, p + 1))}
-              className="p-1 rounded hover:bg-white disabled:opacity-40"
+              className="px-2 py-1.5 hover:bg-[#eff1f3] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed border-l border-[#d0d7de]"
               aria-label="Next page"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+        <div
+          role="alert"
+          className="rounded-md border border-[#ffcecb] bg-[#ffebe9] px-4 py-3 text-xs text-[#cf222e]"
+        >
           {error}
         </div>
       )}
 
+      {/* Provider Boxes */}
       {loading && !data ? (
-        <div className="grid lg:grid-cols-2 gap-5">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className="h-56 rounded-2xl border border-slate-200 bg-white animate-pulse"
+              className="h-36 rounded-md border border-[#d0d7de] bg-[#f6f8fa] animate-pulse motion-reduce:animate-none"
             />
           ))}
         </div>
       ) : (
-        <div className="grid lg:grid-cols-2 gap-5">
+        <div className="space-y-4">
           {(data?.providers ?? []).map((prov) => {
             const pct =
               prov.monthlyQuota > 0
                 ? Math.min(100, Math.round((prov.leadsReceived / prov.monthlyQuota) * 100))
                 : 100;
             const exhausted = prov.remainingQuota === 0;
+            const isActive = prov.active && prov.subscriptionStatus === "ACTIVE";
 
             return (
-              <section
-                key={prov.id}
-                className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden flex flex-col"
-              >
-                <div className="p-5 border-b border-slate-100 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-lg font-semibold text-slate-900">
-                          {prov.name}
-                        </h2>
+              <section key={prov.id} className="gh-box overflow-hidden">
+                {/* Provider header bar */}
+                <div className="gh-box-header flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span
+                      className={`h-2 w-2 rounded-full shrink-0 ${
+                        isActive ? "bg-[#1f883d]" : "bg-[#cf222e]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-sm font-semibold text-[#1f2328]">{prov.name}</h2>
+                    <span className="font-mono text-[11px] text-[#656d76]">{prov.code}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium border ${
+                        isActive
+                          ? "bg-[#dafbe1] text-[#1a7f37] border-[#aceebb]"
+                          : "bg-[#ffebe9] text-[#cf222e] border-[#ffcecb]"
+                      }`}
+                    >
+                      {prov.active ? prov.subscriptionStatus : "INACTIVE"}
+                    </span>
+                    <div className="flex flex-wrap gap-1 ml-0 sm:ml-1">
+                      {prov.services.map((s) => (
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                            prov.active && prov.subscriptionStatus === "ACTIVE"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : "bg-rose-50 text-rose-700 border-rose-200"
+                          key={s.id}
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium border ${
+                            s.isMandatory
+                              ? "bg-[#ddf4ff] text-[#0969da] border-[#b6e3ff]"
+                              : "bg-white text-[#656d76] border-[#d0d7de]"
                           }`}
                         >
-                          {prov.active ? prov.subscriptionStatus : "INACTIVE"}
+                          {s.name}
+                          {s.isMandatory ? " · mandatory" : ""}
                         </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        {prov.services.map((s) => (
-                          <span
-                            key={s.id}
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border ${
-                              s.isMandatory
-                                ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                : "bg-slate-50 text-slate-600 border-slate-200"
-                            }`}
-                          >
-                            {s.name}
-                            {s.isMandatory && <span className="text-[10px]">★ Mandatory</span>}
-                          </span>
-                        ))}
-                      </div>
+                      ))}
                     </div>
+                  </div>
 
-                    <div className="text-right shrink-0">
-                      <div className="text-xs text-slate-500">Remaining</div>
-                      <div
-                        className={`text-xl font-bold tabular-nums ${
-                          exhausted ? "text-rose-600" : "text-slate-900"
+                  {/* Right quota meter */}
+                  <div className="flex flex-wrap items-center gap-4 text-xs shrink-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[#656d76]">Quota</span>
+                      <div className="w-24 h-1.5 rounded-full bg-[#d8dee4] overflow-hidden">
+                        <div
+                          className={`h-full transition-all duration-300 ${
+                            exhausted
+                              ? "bg-[#cf222e]"
+                              : pct >= 80
+                              ? "bg-[#9a6700]"
+                              : "bg-[#1f883d]"
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="font-mono tabular-nums font-semibold text-[#1f2328]">
+                        {prov.leadsReceived}/{prov.monthlyQuota}
+                      </span>
+                    </div>
+                    <div className="text-[#656d76]">
+                      Left{" "}
+                      <span
+                        className={`font-mono font-semibold tabular-nums ${
+                          exhausted ? "text-[#cf222e]" : "text-[#1a7f37]"
                         }`}
                       >
                         {prov.remainingQuota}
-                        <span className="text-xs font-normal text-slate-400">
-                          /{prov.monthlyQuota}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-xs text-slate-600 tabular-nums">
-                      <span>
-                        Cycle leads received:{" "}
-                        <strong className="text-slate-900">{prov.leadsReceived}</strong> /{" "}
-                        {prov.monthlyQuota}
-                      </span>
-                      <span>
-                        Lifetime assignments:{" "}
-                        <strong className="text-slate-900">{prov.totalHistoricalLeads}</strong>
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-300 ${
-                          exhausted
-                            ? "bg-rose-500"
-                            : pct >= 80
-                            ? "bg-amber-500"
-                            : "bg-indigo-600"
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
+                    <div className="text-[#656d76]">
+                      Lifetime{" "}
+                      <span className="font-mono font-semibold tabular-nums text-[#1f2328]">
+                        {prov.totalHistoricalLeads}
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 flex-1 bg-slate-50/40">
-                  {prov.leads.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-slate-500">
-                      No matching leads assigned to {prov.name}
-                      {page > 1 ? " on this page" : " yet"}.
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {prov.leads.map((lead) => (
-                        <article
-                          key={lead.assignmentId}
-                          className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs space-y-1.5"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="font-semibold text-sm text-slate-900">
+                {/* Hairline-divided leads table (no card-inside-card clutter) */}
+                {prov.leads.length === 0 ? (
+                  <div className="px-4 py-6 text-xs text-[#656d76] text-center">
+                    No matching enquiries assigned to {prov.name}
+                    {page > 1 ? " on this page" : " yet"}.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#d8dee4] text-[11px] text-[#656d76] bg-white">
+                          <th className="py-2 pl-4 pr-3 font-medium">Customer</th>
+                          <th className="py-2 px-3 font-medium">Mobile</th>
+                          <th className="py-2 px-3 font-medium">City</th>
+                          <th className="py-2 px-3 font-medium">Service</th>
+                          <th className="py-2 px-3 font-medium">Requirement</th>
+                          <th className="py-2 px-3 font-medium">Received</th>
+                          <th className="py-2 pl-3 pr-4 font-medium text-right">Email</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#d8dee4]">
+                        {prov.leads.map((lead) => (
+                          <tr key={lead.assignmentId} className="hover:bg-[#f6f8fa] transition-colors">
+                            <td className="py-2.5 pl-4 pr-3 font-medium text-[#1f2328] whitespace-nowrap">
                               {lead.customerName}
-                              <span className="ml-2 font-normal text-xs text-slate-500 tabular-nums">
-                                {lead.mobile}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums text-[#24292f] whitespace-nowrap">
+                              {lead.mobile}
+                            </td>
+                            <td className="py-2.5 px-3 text-[#656d76] whitespace-nowrap">
+                              {lead.city}
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1 font-medium text-[#24292f]">
+                                {lead.service.name}
+                                {lead.isMandatory && (
+                                  <span className="rounded bg-[#ddf4ff] px-1 py-0 text-[10px] font-mono text-[#0969da]">
+                                    M
+                                  </span>
+                                )}
                               </span>
-                            </div>
-                            <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                              {lead.service.name}
-                            </span>
-                          </div>
-                          <p className="text-slate-600 line-clamp-2">{lead.description}</p>
-                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500">
-                            <div className="flex items-center gap-2">
-                              <span>{lead.city}</span>
-                              <span>·</span>
-                              <span className="tabular-nums">{formatDate(lead.assignedAt)}</span>
-                              {lead.isMandatory && (
-                                <span className="text-indigo-600 font-medium">Mandatory</span>
-                              )}
-                            </div>
-                            <div className="inline-flex items-center gap-1">
-                              <Mail className="h-3 w-3 text-slate-400" />
-                              <NotificationBadge notification={lead.notification} />
-                            </div>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                            </td>
+                            <td className="py-2.5 px-3 text-[#656d76] max-w-xs truncate">
+                              {lead.description}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums text-[#656d76] whitespace-nowrap">
+                              {formatDate(lead.assignedAt)}
+                            </td>
+                            <td className="py-2.5 pl-3 pr-4 text-right whitespace-nowrap">
+                              <NotificationStatusPill notification={lead.notification} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
 
-                <div className="px-4 py-2 border-t border-slate-100 bg-white text-[11px] text-slate-500 flex justify-between">
-                  <span className="tabular-nums">
-                    Showing {prov.leads.length} of {prov.pagination.totalItems} matching leads
+                <div className="px-4 py-1.5 border-t border-[#d8dee4] bg-[#f6f8fa]/60 text-[11px] text-[#656d76] flex justify-between font-mono tabular-nums">
+                  <span>
+                    {prov.leads.length} / {prov.pagination.totalItems} matching rows
                   </span>
-                  <span className="tabular-nums">
-                    Page {prov.pagination.page} / {prov.pagination.totalPages}
+                  <span>
+                    page {prov.pagination.page} of {prov.pagination.totalPages}
                   </span>
                 </div>
               </section>

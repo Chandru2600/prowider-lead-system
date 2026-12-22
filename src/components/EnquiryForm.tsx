@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Clock, Loader2, Send } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import { z } from "zod";
 
 interface ServiceOption {
@@ -55,6 +55,8 @@ export function EnquiryForm({ services }: { services: ServiceOption[] }) {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<SubmitSuccessResponse | null>(null);
 
+  const selectedService = services.find((s) => s.id === serviceId);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setGlobalError(null);
@@ -99,7 +101,6 @@ export function EnquiryForm({ services }: { services: ServiceOption[] }) {
       setCustomerName("");
       setCity("");
       setDescription("");
-      // Keep mobile and service visible? Reset service so user can easily test same mobile + different service!
       setServiceId("");
     } catch {
       setGlobalError("Network error. Please check your connection and try again.");
@@ -109,217 +110,236 @@ export function EnquiryForm({ services }: { services: ServiceOption[] }) {
   }
 
   return (
-    <div className="space-y-6">
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-5"
-      >
-        {globalError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
-          >
-            <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-rose-600" />
-            <div>{globalError}</div>
-          </div>
-        )}
-
-        <div className="grid sm:grid-cols-2 gap-5">
-          <div className="space-y-1.5">
-            <label htmlFor="customerName" className="block text-sm font-medium text-slate-700">
-              Customer Name <span className="text-rose-500">*</span>
-            </label>
-            <input
-              id="customerName"
-              type="text"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="e.g. Aarav Sharma"
-              className={`w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                fieldErrors.customerName ? "border-rose-400 bg-rose-50/40" : "border-slate-300"
-              }`}
-            />
-            {fieldErrors.customerName && (
-              <p className="text-xs text-rose-600">{fieldErrors.customerName}</p>
-            )}
+    <div className="grid lg:grid-cols-[minmax(0,1fr)_280px] gap-6 items-start">
+      <div className="space-y-4 min-w-0">
+        <form onSubmit={handleSubmit} noValidate className="gh-box overflow-hidden">
+          <div className="gh-box-header text-sm font-semibold text-[#1f2328]">
+            Enquiry details
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="mobile" className="block text-sm font-medium text-slate-700">
-              Mobile Number (10 digits) <span className="text-rose-500">*</span>
-            </label>
-            <input
-              id="mobile"
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
-              placeholder="9999999999"
-              className={`w-full rounded-lg border px-3.5 py-2.5 text-sm tabular-nums outline-none focus:ring-2 focus:ring-indigo-500 ${
-                fieldErrors.mobile ? "border-rose-400 bg-rose-50/40" : "border-slate-300"
-              }`}
-            />
-            {fieldErrors.mobile && (
-              <p className="text-xs text-rose-600">{fieldErrors.mobile}</p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid sm:grid-cols-2 gap-5">
-          <div className="space-y-1.5">
-            <label htmlFor="city" className="block text-sm font-medium text-slate-700">
-              City <span className="text-rose-500">*</span>
-            </label>
-            <input
-              id="city"
-              type="text"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="e.g. Bengaluru"
-              className={`w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                fieldErrors.city ? "border-rose-400 bg-rose-50/40" : "border-slate-300"
-              }`}
-            />
-            {fieldErrors.city && (
-              <p className="text-xs text-rose-600">{fieldErrors.city}</p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="serviceId" className="block text-sm font-medium text-slate-700">
-              Service Type <span className="text-rose-500">*</span>
-            </label>
-            <select
-              id="serviceId"
-              value={serviceId}
-              onChange={(e) => setServiceId(e.target.value)}
-              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                fieldErrors.serviceId ? "border-rose-400 bg-rose-50/40" : "border-slate-300"
-              }`}
-            >
-              <option value="">Select a service...</option>
-              {services.map((svc) => (
-                <option key={svc.id} value={svc.id}>
-                  {svc.name}
-                </option>
-              ))}
-            </select>
-            {fieldErrors.serviceId && (
-              <p className="text-xs text-rose-600">{fieldErrors.serviceId}</p>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label htmlFor="description" className="block text-sm font-medium text-slate-700">
-            Description of Requirement <span className="text-rose-500">*</span>
-          </label>
-          <textarea
-            id="description"
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe your service requirement, timeline, and key details..."
-            className={`w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-              fieldErrors.description ? "border-rose-400 bg-rose-50/40" : "border-slate-300"
-            }`}
-          />
-          {fieldErrors.description && (
-            <p className="text-xs text-rose-600">{fieldErrors.description}</p>
-          )}
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
-          <p className="text-xs text-slate-500">
-            Duplicate rule: one enquiry per mobile number per service (different services allowed).
-          </p>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60 transition-colors"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Submitting...
-              </>
-            ) : (
-              <>
-                <Send className="h-4 w-4" />
-                Submit Enquiry
-              </>
-            )}
-          </button>
-        </div>
-      </form>
-
-      {result && (
-        <div
-          className={`rounded-2xl border p-6 shadow-sm space-y-3 ${
-            result.status === "ALLOCATED"
-              ? "border-emerald-200 bg-emerald-50"
-              : "border-amber-200 bg-amber-50"
-          }`}
-        >
-          <div className="flex items-start gap-3">
-            {result.status === "ALLOCATED" ? (
-              <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0 mt-0.5" />
-            ) : (
-              <Clock className="h-6 w-6 text-amber-600 shrink-0 mt-0.5" />
-            )}
-            <div className="space-y-1.5">
-              <h3
-                className={`text-base font-semibold ${
-                  result.status === "ALLOCATED" ? "text-emerald-900" : "text-amber-900"
-                }`}
+          <div className="p-5 space-y-4">
+            {globalError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-md border border-[#ffcecb] bg-[#ffebe9] px-3.5 py-2.5 text-xs text-[#cf222e]"
               >
-                {result.status === "ALLOCATED"
-                  ? "Enquiry Distributed Successfully"
-                  : "Enquiry Saved — Pending Allocation"}
-              </h3>
-              <p
-                className={`text-sm ${
-                  result.status === "ALLOCATED" ? "text-emerald-800" : "text-amber-800"
-                }`}
-              >
-                {result.message}
-              </p>
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{globalError}</span>
+              </div>
+            )}
 
-              {result.assignedProviders.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {result.assignedProviders.map((prov) => (
-                    <span
-                      key={prov.name}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border ${
-                        prov.isMandatory
-                          ? "bg-indigo-100 text-indigo-800 border-indigo-200"
-                          : "bg-white text-slate-700 border-emerald-200"
-                      }`}
-                    >
-                      {prov.name}
-                      <span className="opacity-70">
-                        ({prov.isMandatory ? "Mandatory" : "Rotation"})
-                      </span>
-                    </span>
-                  ))}
-                </div>
-              )}
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="customerName" className="block text-xs font-semibold text-[#1f2328]">
+                  Customer name <span className="text-[#cf222e]">*</span>
+                </label>
+                <input
+                  id="customerName"
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Aarav Sharma"
+                  className={`gh-input ${fieldErrors.customerName ? "border-[#cf222e] bg-[#ffebe9]/30" : ""}`}
+                />
+                {fieldErrors.customerName && (
+                  <p className="text-xs text-[#cf222e]">{fieldErrors.customerName}</p>
+                )}
+              </div>
 
-              <div className="pt-2 flex flex-wrap gap-3 text-xs font-medium">
-                <Link
-                  href="/dashboard"
-                  className="underline text-slate-800 hover:text-indigo-700"
+              <div className="space-y-1">
+                <label htmlFor="mobile" className="block text-xs font-semibold text-[#1f2328]">
+                  Mobile number (10 digits) <span className="text-[#cf222e]">*</span>
+                </label>
+                <input
+                  id="mobile"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  placeholder="9999999999"
+                  className={`gh-input font-mono tabular-nums ${
+                    fieldErrors.mobile ? "border-[#cf222e] bg-[#ffebe9]/30" : ""
+                  }`}
+                />
+                {fieldErrors.mobile && (
+                  <p className="text-xs text-[#cf222e]">{fieldErrors.mobile}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="city" className="block text-xs font-semibold text-[#1f2328]">
+                  City <span className="text-[#cf222e]">*</span>
+                </label>
+                <input
+                  id="city"
+                  type="text"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Bengaluru"
+                  className={`gh-input ${fieldErrors.city ? "border-[#cf222e] bg-[#ffebe9]/30" : ""}`}
+                />
+                {fieldErrors.city && (
+                  <p className="text-xs text-[#cf222e]">{fieldErrors.city}</p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="serviceId" className="block text-xs font-semibold text-[#1f2328]">
+                  Service type <span className="text-[#cf222e]">*</span>
+                </label>
+                <select
+                  id="serviceId"
+                  value={serviceId}
+                  onChange={(e) => setServiceId(e.target.value)}
+                  className={`gh-input ${fieldErrors.serviceId ? "border-[#cf222e] bg-[#ffebe9]/30" : ""}`}
                 >
-                  View live update on Provider Dashboard →
-                </Link>
-                <span className="text-slate-500 font-mono">Lead ID: {result.leadId}</span>
+                  <option value="">Select a service...</option>
+                  {services.map((svc) => (
+                    <option key={svc.id} value={svc.id}>
+                      {svc.name}
+                    </option>
+                  ))}
+                </select>
+                {fieldErrors.serviceId && (
+                  <p className="text-xs text-[#cf222e]">{fieldErrors.serviceId}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="description" className="block text-xs font-semibold text-[#1f2328]">
+                Description of requirement <span className="text-[#cf222e]">*</span>
+              </label>
+              <textarea
+                id="description"
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe scope, timeline, and key details..."
+                className={`gh-input resize-y ${fieldErrors.description ? "border-[#cf222e] bg-[#ffebe9]/30" : ""}`}
+              />
+              {fieldErrors.description && (
+                <p className="text-xs text-[#cf222e]">{fieldErrors.description}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="px-5 py-3 border-t border-[#d8dee4] bg-[#f6f8fa] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs text-[#656d76]">
+              Validated client &amp; server with Zod. Unique on{" "}
+              <code className="font-mono text-[#1f2328]">(mobile, serviceId)</code>.
+            </span>
+            <button type="submit" disabled={submitting} className="btn-primary shrink-0">
+              {submitting ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  Submitting...
+                </>
+              ) : (
+                "Submit enquiry"
+              )}
+            </button>
+          </div>
+        </form>
+
+        {result && (
+          <div
+            className={`rounded-md border p-4 space-y-2 ${
+              result.status === "ALLOCATED"
+                ? "border-[#aceebb] bg-[#dafbe1]/60"
+                : "border-[#f2cc60] bg-[#fff8c5]/70"
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              {result.status === "ALLOCATED" ? (
+                <CheckCircle2 className="h-5 w-5 text-[#1a7f37] shrink-0 mt-0.5" aria-hidden="true" />
+              ) : (
+                <Clock className="h-5 w-5 text-[#9a6700] shrink-0 mt-0.5" aria-hidden="true" />
+              )}
+              <div className="space-y-1.5 min-w-0">
+                <h3
+                  className={`text-sm font-semibold ${
+                    result.status === "ALLOCATED" ? "text-[#1a7f37]" : "text-[#9a6700]"
+                  }`}
+                >
+                  {result.status === "ALLOCATED"
+                    ? "Distributed to 3 providers"
+                    : "Saved as PENDING_ALLOCATION"}
+                </h3>
+                <p className="text-xs text-[#1f2328]">{result.message}</p>
+
+                {result.assignedProviders.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {result.assignedProviders.map((prov) => (
+                      <span
+                        key={prov.name}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-mono border ${
+                          prov.isMandatory
+                            ? "bg-[#ddf4ff] text-[#0969da] border-[#b6e3ff]"
+                            : "bg-white text-[#1f2328] border-[#d0d7de]"
+                        }`}
+                      >
+                        {prov.name}
+                        <span className="text-[10px] opacity-75">
+                          {prov.isMandatory ? "mandatory" : "rotation"}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="pt-1 flex flex-wrap items-center gap-3 text-xs">
+                  <Link href="/dashboard" className="text-[#0969da] font-medium hover:underline">
+                    View live on dashboard →
+                  </Link>
+                  <span className="font-mono text-[#656d76]">{result.leadId}</span>
+                </div>
               </div>
             </div>
           </div>
+        )}
+      </div>
+
+      {/* Sidebar metadata (GitHub New Issue style) */}
+      <aside className="space-y-4">
+        <div className="border-b border-[#d8dee4] pb-4 space-y-2">
+          <h2 className="text-xs font-semibold text-[#1f2328]">Selected routing rule</h2>
+          {selectedService ? (
+            <div className="space-y-1">
+              <div className="text-sm font-medium text-[#1f2328]">{selectedService.name}</div>
+              <p className="text-xs text-[#656d76]">
+                {selectedService.description ?? "Assigned to 3 eligible providers."}
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-[#656d76]">
+              Choose a service type to preview its mandatory and rotating provider pool.
+            </p>
+          )}
         </div>
-      )}
+
+        <div className="border-b border-[#d8dee4] pb-4 space-y-1.5">
+          <h2 className="text-xs font-semibold text-[#1f2328]">Duplicate check</h2>
+          <p className="text-xs text-[#656d76] leading-relaxed">
+            Same mobile number cannot submit twice for the same service, enforced at PostgreSQL
+            level with{" "}
+            <code className="font-mono text-[#1f2328]">@@unique([mobile, serviceId])</code>.
+            Different services are allowed.
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <h2 className="text-xs font-semibold text-[#1f2328]">Quota protection</h2>
+          <p className="text-xs text-[#656d76] leading-relaxed">
+            If a mandatory provider is inactive or has reached 10/10 leads, the enquiry is safely
+            recorded as <code className="font-mono text-[#9a6700]">PENDING_ALLOCATION</code> with
+            the reason stored.
+          </p>
+        </div>
+      </aside>
     </div>
   );
 }
